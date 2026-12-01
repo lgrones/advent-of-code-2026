@@ -30,6 +30,7 @@ pub struct StopWatch {
 }
 
 impl StopWatch {
+    #[must_use]
     pub fn new() -> Self {
         Self { instant: None }
     }
@@ -42,9 +43,9 @@ impl StopWatch {
         if let Some(duration) = self.instant {
             let elapsed = duration.elapsed();
 
-            println!("Duration: {elapsed:?}")
+            println!("Duration: {elapsed:?}");
         } else {
-            println!("Stop was called before start")
+            println!("Stop was called before start");
         }
     }
 }
