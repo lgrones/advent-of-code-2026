@@ -15,6 +15,10 @@ Format: `Day NN: <short quip>`, e.g. `Day 02: HashMaps over arrays, fight me`.
 
 The quip is whatever stumped me or was funny while solving: a bug I hit, a Rust lesson, a hill I'll die on. Not a description of the feature. Offer a few options, and put the one based on the session's struggle first.
 
+The puzzle's story is another good source: fetch `https://adventofcode.com/2026/day/N` (the part 1 text is public; part 2 needs my login, so ask me for it) and riff on it, e.g. `Day 03: Part 1 - Where did those elves get a map of all the trees?`
+
+When I commit after only part 1, use `Day NN: Part 1 - <quip>`.
+
 Vibe from earlier years ([2025](https://github.com/lgrones/advent-of-code-2025), [2024](https://github.com/lgrones/advent-of-code-2024)):
 
 - `Day07: Why does it have to be dynamic programming again? 😭`
