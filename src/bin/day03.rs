@@ -1,5 +1,5 @@
 use aoc::{StopWatch, read_file};
-use std::error::Error;
+use std::{collections::HashSet, error::Error};
 
 type Input = Map;
 
@@ -37,47 +37,90 @@ fn part1(input: &Input) -> usize {
 
     for row in 0..input.cells.len() {
         for col in 0..input.cells[row].len() {
-            result += input.check_for_squares(row, col);
+            if !input.is_marked(row, col) {
+                continue;
+            }
+
+            result += input.cells[row]
+                .iter()
+                .enumerate()
+                .skip(col + 1)
+                // Find all corners to the right
+                .filter(|&(_, &cell)| cell)
+                // Get distances to those corners
+                .map(|(other_col, _)| other_col - col)
+                // Check for matching corners downwards
+                .filter(|distance| input.is_marked(row + distance, col))
+                // Check for matching corners diagonally
+                .filter(|distance| input.is_marked(row + distance, col + distance))
+                .count();
         }
     }
 
     result
 }
 
-fn part2(_input: &Input) -> u64 {
-    todo!()
+fn part2(input: &Input) -> usize {
+    let mut result = HashSet::new();
+
+    for &(origin_row, origin_col) in &input.marked_cells {
+        for &(row, col) in &input.marked_cells {
+            if origin_row == row && origin_col == col {
+                continue;
+            }
+
+            let (a, b) = (row - origin_row, col - origin_col);
+
+            // Rotate vector clockwise
+            if input.is_marked(origin_row + b, origin_col - a) && input.is_marked(row + b, col - a)
+            {
+                let mut corners = vec![
+                    (origin_row, origin_col),
+                    (row, col),
+                    (origin_row + b, origin_col - a),
+                    (row + b, col - a),
+                ];
+
+                corners.sort();
+
+                result.insert(corners);
+            }
+        }
+    }
+
+    result.len()
 }
 
 struct Map {
     cells: Vec<Vec<bool>>,
+    marked_cells: HashSet<(isize, isize)>,
 }
 
 impl Map {
     fn new(cells: Vec<Vec<bool>>) -> Self {
-        Self { cells }
-    }
-
-    fn check_for_squares(&self, row: usize, col: usize) -> usize {
-        if !self.is_marked(row, col) {
-            return 0;
-        }
-
-        self.cells[row]
+        let marked_cells = cells
             .iter()
             .enumerate()
-            .skip(col + 1)
-            // Find all corners to the right
-            .filter(|&(_, &cell)| cell)
-            // Get distances to those corners
-            .map(|(other_col, _)| other_col - col)
-            // Check a for matching corner downwards
-            .filter(|distance| self.is_marked(row + distance, col))
-            // Check a for matching corner diagonally
-            .filter(|distance| self.is_marked(row + distance, col + distance))
-            .count()
+            .flat_map(|(row, values)| {
+                values
+                    .iter()
+                    .enumerate()
+                    .filter(|&(_, &marked)| marked)
+                    .map(move |(col, _)| (row as isize, col as isize))
+            })
+            .collect();
+
+        Self {
+            cells,
+            marked_cells,
+        }
     }
 
-    fn is_marked(&self, row: usize, col: usize) -> bool {
+    fn is_marked<T: TryInto<usize>>(&self, row: T, col: T) -> bool {
+        let (Ok(row), Ok(col)) = (row.try_into(), col.try_into()) else {
+            return false;
+        };
+
         self.cells
             .get(row)
             .and_then(|r| r.get(col))
@@ -131,6 +174,42 @@ mod tests {
 #####
 ";
 
+    const EXAMPLE6: &str = "\
+.#...
+....#
+.....
+#....
+...#.
+";
+
+    const EXAMPLE7: &str = "\
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+";
+
+    const EXAMPLE8: &str = "\
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+";
+
+    const EXAMPLE9: &str = "\
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+";
+
     #[test]
     fn part1_example() {
         let cases = [
@@ -148,8 +227,10 @@ mod tests {
 
     #[test]
     fn part2_example() {
-        let input = parse(EXAMPLE);
+        let cases = [(EXAMPLE6, 1), (EXAMPLE7, 6), (EXAMPLE8, 5), (EXAMPLE9, 196)];
 
-        assert_eq!(part2(&input), 0);
+        for (raw, expected) in cases {
+            assert_eq!(part2(&parse(raw)), expected, "input: {raw}");
+        }
     }
 }
